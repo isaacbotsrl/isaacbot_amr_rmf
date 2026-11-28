@@ -31,8 +31,8 @@ import yaml  # noqa: E402
 TEMPLATE = os.path.join(REPO, 'isaacbot_amr_rmf_bringup', 'config', 'fleet_isaacbot_amr_world.yaml')
 WORLD = os.path.join(REPO, 'isaacbot_amr_rmf_maps', 'maps', 'isaacbot_amr_world',
                      'isaacbot_amr_world.building.yaml')
-K = Robot('ardennes', 'ardennis-3420987-k')
-E = Robot('ardennes_e', 'ardennis-3420987-e', charger='parking')
+K = Robot('ardennes', 'ardennes-3420987-k')
+E = Robot('ardennes_e', 'ardennes-3420987-e', charger='parking')
 
 
 def template() -> dict:
@@ -55,27 +55,27 @@ def test_validate_rejects(robot, message):
 
 
 def test_validate_accepts_vda_serials():
-    for serial in ('ardennis-3420987-e', 'ARDENNIS-280287D', 'a.b:c_1'):
+    for serial in ('ardennes-3420987-e', 'ARDENNES-280287D', 'a.b:c_1'):
         assert robots.validate(Robot('ardennes_e', serial)).serial_number == serial
     assert K.broker_login == 'ardennes' and Robot('x', 's', login='y').broker_login == 'y'
-    assert E.topic_prefix == 'uagv/v2/IsaacBot/ardennis-3420987-e'
+    assert E.topic_prefix == 'uagv/v2/IsaacBot/ardennes-3420987-e'
 
 
 def test_check_unique():
-    for clash in (Robot('ardennes', 'other'), Robot('b', 'ardennis-3420987-k'),
+    for clash in (Robot('ardennes', 'other'), Robot('b', 'ardennes-3420987-k'),
                   Robot('b', 'other', login='ardennes')):
         with pytest.raises(robots.RobotConflict):
             robots.check_unique([K], clash)
     robots.check_unique([K], E)
     # Same serial, other manufacturer: other topics, no clash.
-    robots.check_unique([K], Robot('b', 'ardennis-3420987-k', manufacturer='Other'))
+    robots.check_unique([K], Robot('b', 'ardennes-3420987-k', manufacturer='Other'))
 
 
 def test_robots_json_round_trip_and_seed(tmp_path):
     path = str(tmp_path / 'robots.json')
     assert robots.load(path) is None
     seeded = robots.from_fleet_config(template())
-    assert seeded == [Robot('ardennes', 'ardennis-3420987-k', 'IsaacBot')]
+    assert seeded == [Robot('ardennes', 'ardennes-3420987-k', 'IsaacBot')]
     robots.save(path, seeded + [E])
     assert robots.load(path) == seeded + [E]
 
@@ -86,7 +86,7 @@ def test_apply_to_fleet_sets_exactly_the_robots():
     assert list(fleet) == ['ardennes', 'ardennes_e'] and list(vda) == list(fleet)
     assert fleet['ardennes']['charger'] == 'ardennes_charger'      # site charger
     assert fleet['ardennes_e']['charger'] == 'parking'
-    assert vda['ardennes_e'] == {'serial_number': 'ardennis-3420987-e', 'manufacturer': 'IsaacBot'}
+    assert vda['ardennes_e'] == {'serial_number': 'ardennes-3420987-e', 'manufacturer': 'IsaacBot'}
     # A charger this site does not have falls back to the site's.
     config = robots.apply_to_fleet(template(), [E], waypoints=['ardennes_charger'])
     assert config['rmf_fleet']['robots'] == {'ardennes_e': {'charger': 'ardennes_charger'}}
@@ -121,8 +121,8 @@ def test_passwd_set_keeps_other_logins():
 def test_render_acl():
     acl = robots.render_acl([K, E])
     assert 'user rmf\ntopic readwrite uagv/#\n' in acl
-    assert 'user ardennes\ntopic readwrite uagv/v2/IsaacBot/ardennis-3420987-k/#\n' in acl
-    assert 'user ardennes_e\ntopic readwrite uagv/v2/IsaacBot/ardennis-3420987-e/#\n' in acl
+    assert 'user ardennes\ntopic readwrite uagv/v2/IsaacBot/ardennes-3420987-k/#\n' in acl
+    assert 'user ardennes_e\ntopic readwrite uagv/v2/IsaacBot/ardennes-3420987-e/#\n' in acl
 
 
 def test_broker_auth_files(tmp_path):
@@ -133,14 +133,14 @@ def test_broker_auth_files(tmp_path):
     auth.write_acl([K, E])
     assert auth.logins() == ['rmf', 'ardennes_e']
     assert oct(os.stat(auth.passwd_path).st_mode & 0o777) == '0o600'
-    assert 'uagv/v2/IsaacBot/ardennis-3420987-e/#' in (tmp_path / 'acl').read_text()
+    assert 'uagv/v2/IsaacBot/ardennes-3420987-e/#' in (tmp_path / 'acl').read_text()
     with pytest.raises(robots.RobotError, match='fleet adapter login'):
         auth.set_password('rmf', 'x')
 
 
 def test_merge_cli(tmp_path):
     robots_json = str(tmp_path / 'robots.json')
-    robots.save(robots_json, [K, Robot('ardennes_e', 'ardennis-3420987-e', charger='nowhere')])
+    robots.save(robots_json, [K, Robot('ardennes_e', 'ardennes-3420987-e', charger='nowhere')])
     out = str(tmp_path / 'effective' / 'fleet.yaml')
     result = subprocess.run(
         [sys.executable, os.path.join(REPO, 'site_manager', 'robots.py'), 'merge', TEMPLATE,
@@ -151,7 +151,7 @@ def test_merge_cli(tmp_path):
         config = yaml.safe_load(f)
     assert set(config['rmf_fleet']['robots']) == {'ardennes', 'ardennes_e'}
     assert config['rmf_fleet']['robots']['ardennes_e']['charger'] == 'ardennes_charger'
-    assert config['vda5050']['robots']['ardennes_e']['serial_number'] == 'ardennis-3420987-e'
+    assert config['vda5050']['robots']['ardennes_e']['serial_number'] == 'ardennes-3420987-e'
 
 
 def test_site_waypoints():
@@ -185,13 +185,13 @@ def test_merge_ignores_ssh():
 
 
 def test_delivery_robots_stay_out_of_rmf_and_go_to_the_portal_login():
-    d = Robot('courier', 'ardennis-3420987-d', delivery=True)
+    d = Robot('courier', 'ardennes-3420987-d', delivery=True)
     config = robots.apply_to_fleet(template(), [K, d], waypoints=None)
     assert list(config['rmf_fleet']['robots']) == ['ardennes']
     assert list(config['vda5050']['robots']) == ['ardennes']
     acl = robots.render_acl([K, d])
-    assert 'user courier\ntopic readwrite uagv/v2/IsaacBot/ardennis-3420987-d/#\n' in acl
-    assert acl.endswith('user delivery\ntopic readwrite uagv/v2/IsaacBot/ardennis-3420987-d/#\n')
+    assert 'user courier\ntopic readwrite uagv/v2/IsaacBot/ardennes-3420987-d/#\n' in acl
+    assert acl.endswith('user delivery\ntopic readwrite uagv/v2/IsaacBot/ardennes-3420987-d/#\n')
     assert 'user delivery' not in robots.render_acl([K, E])     # no delivery robot, no login
 
 

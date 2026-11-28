@@ -99,4 +99,4 @@ vda5050:
   robots:
     ardennes:
       # = the isaacbot's ISAACBOT_AMR_VDA5050_SERIAL_NUMBER (balena).
-      serial_number: "ardennis-3420987-k"
+      serial_number: "ardennes-3420987-k"

@@ -243,7 +243,7 @@ def test_robots_are_seeded_from_the_fleet_template(robot_manager):
     data = robot_manager.robots()
     assert [r['name'] for r in data['robots']] == ['ardennes']
     ardennes = data['robots'][0]
-    assert ardennes['serial_number'] == 'ardennis-3420987-k' and ardennes['broker_login'] == 'ardennes'
+    assert ardennes['serial_number'] == 'ardennes-3420987-k' and ardennes['broker_login'] == 'ardennes'
     assert ardennes['live']['battery_soc'] == 0.8
     assert data['broker_auth'] and data['broker'] == '10.8.0.1:1883'
     assert data['site'] == 'isaacbot_amr_world' and 'ardennes_charger' in data['waypoints']
@@ -251,22 +251,22 @@ def test_robots_are_seeded_from_the_fleet_template(robot_manager):
 
 def test_add_rotate_and_delete_a_robot(robot_manager):
     auth = robot_manager.broker_auth
-    added = robot_manager.add_robot({'name': 'ardennes_e', 'serial_number': 'ardennis-3420987-e'})
+    added = robot_manager.add_robot({'name': 'ardennes_e', 'serial_number': 'ardennes-3420987-e'})
     password = added['password']
     assert len(password) == 32 and added['robot']['login'] == 'ardennes_e'
     variables = added['balena']
     assert variables['ISAACBOT_AMR_VDA5050_BROKER_HOST'] == '10.8.0.1'
     assert variables['ISAACBOT_AMR_VDA5050_BROKER_USER'] == 'ardennes_e'
     assert variables['ISAACBOT_AMR_VDA5050_BROKER_PASSWORD'] == password
-    assert variables['ISAACBOT_AMR_VDA5050_SERIAL_NUMBER'] == 'ardennis-3420987-e'
+    assert variables['ISAACBOT_AMR_VDA5050_SERIAL_NUMBER'] == 'ardennes-3420987-e'
     assert variables['ISAACBOT_AMR_VDA5050_MANUFACTURER'] == 'IsaacBot'
 
     line = next(li for li in open(auth.passwd_path).read().splitlines() if li.startswith('ardennes_e:'))
     assert server.fleet_robots.check_password(password, line.split(':', 1)[1])
     assert auth.logins() == ['rmf', 'ardennes', 'ardennes_e']      # existing logins untouched
     acl = open(auth.acl_path).read()
-    assert 'user ardennes_e\ntopic readwrite uagv/v2/IsaacBot/ardennis-3420987-e/#' in acl
-    assert 'user ardennes\ntopic readwrite uagv/v2/IsaacBot/ardennis-3420987-k/#' in acl
+    assert 'user ardennes_e\ntopic readwrite uagv/v2/IsaacBot/ardennes-3420987-e/#' in acl
+    assert 'user ardennes\ntopic readwrite uagv/v2/IsaacBot/ardennes-3420987-k/#' in acl
     assert [r.name for r in server.fleet_robots.load(robot_manager.robots_path)] == [
         'ardennes', 'ardennes_e']
 
@@ -281,7 +281,7 @@ def test_add_rotate_and_delete_a_robot(robot_manager):
 
 def test_add_robot_errors(robot_manager):
     with pytest.raises(server.RobotConflict, match='already uses uagv'):
-        robot_manager.add_robot({'name': 'twin', 'serial_number': 'ardennis-3420987-k'})
+        robot_manager.add_robot({'name': 'twin', 'serial_number': 'ardennes-3420987-k'})
     # A login the broker has but robots.json does not (made by hand): not taken over.
     with open(robot_manager.broker_auth.passwd_path, 'a') as f:
         f.write('ghost:$7$101$a$b\n')
@@ -297,7 +297,7 @@ def test_add_robot_errors(robot_manager):
 
 def test_robots_without_broker_logins(manager):
     """Local compose: anonymous broker, so a robot gets an identity but no login."""
-    added = manager.add_robot({'name': 'ardennes_e', 'serial_number': 'ardennis-3420987-e',
+    added = manager.add_robot({'name': 'ardennes_e', 'serial_number': 'ardennes-3420987-e',
                                'charger': 'ardennes_charger'})
     assert added['password'] is None
     assert 'ISAACBOT_AMR_VDA5050_BROKER_USER' not in added['balena']
@@ -363,7 +363,7 @@ def test_http_robots(robot_manager):
         robot_manager.probe = lambda host, port: False
         code, _, body = request(f'{url}/api/network')
         assert code == 200 and json.loads(body)['robots'][0]['name'] == 'ardennes'
-        body = {'name': 'ardennes_e', 'serial_number': 'ardennis-3420987-e'}
+        body = {'name': 'ardennes_e', 'serial_number': 'ardennes-3420987-e'}
         code, _, data = request(f'{url}/api/robots', 'POST', body)
         assert code == 200 and json.loads(data)['password']
         assert request(f'{url}/api/robots', 'POST', body)[0] == 409
@@ -480,11 +480,11 @@ def test_http_patch_robot(http):
 
 def test_delivery_flag_restarts_rmf_and_opens_the_portal_login(robot_manager):
     auth = robot_manager.broker_auth
-    robot_manager.add_robot({'name': 'courier', 'serial_number': 'ardennis-3420987-d'})
+    robot_manager.add_robot({'name': 'courier', 'serial_number': 'ardennes-3420987-d'})
     before = rmf_fingerprint(robot_manager.robots_path)
     assert robot_manager.update_robot('courier', {'delivery': True})['delivery'] is True
     assert rmf_fingerprint(robot_manager.robots_path) != before     # RMF drops it
-    assert 'user delivery\ntopic readwrite uagv/v2/IsaacBot/ardennis-3420987-d/#' in \
+    assert 'user delivery\ntopic readwrite uagv/v2/IsaacBot/ardennes-3420987-d/#' in \
         open(auth.acl_path).read()
     listed = {r['name']: r['delivery'] for r in robot_manager.robots()['robots']}
     assert listed == {'ardennes': False, 'courier': True}

@@ -21,4 +21,4 @@ topic readwrite uagv/#
 # Ardennes's connector only reaches its own topics: <manufacturer>/<serial> = the isaacbot's
 # ISAACBOT_AMR_VDA5050_MANUFACTURER / _SERIAL_NUMBER (balena). Change both together.
 user ardennes
-topic readwrite uagv/v2/IsaacBot/ardennis-3420987-k/#
+topic readwrite uagv/v2/IsaacBot/ardennes-3420987-k/#
