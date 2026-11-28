@@ -44,12 +44,18 @@ export interface DriveModeAnswer {
   robot?: RobotSnapshot;
 }
 
-export async function fetchRobots(baseUrl: string): Promise<RobotSnapshot[]> {
+export interface RobotsAnswer {
+  robots: RobotSnapshot[];
+  /** Set while RMF idles (every robot is the delivery portal's): why there is nothing here. */
+  idle?: string;
+}
+
+export async function fetchRobots(baseUrl: string): Promise<RobotsAnswer> {
   const response = await fetch(`${baseUrl}/api/robots`);
   if (!response.ok) {
     throw new Error(`isaacbot control API answered ${response.status}`);
   }
-  return ((await response.json()) as { robots: RobotSnapshot[] }).robots;
+  return (await response.json()) as RobotsAnswer;
 }
 
 export async function setDriveMode(

@@ -28,7 +28,8 @@
 # fleet config; the merged config RMF runs is $SITES_DIR/.effective/fleet_<site>.yaml. Without
 # robots.json the site's fleet config runs as is. When every robot in robots.json is a delivery
 # robot (commanded by the delivery portal), RMF has no fleet to run: it stays stopped, with state
-# "idle" in the status, until a robot is handed back to RMF.
+# "idle" in the status, until a robot is handed back to RMF. Meanwhile idle_control_api.py answers
+# on the control API port (RMF_CONTROL_API_PORT, 8030), so the dashboard can say RMF is idle.
 set -m
 
 SITES_DIR="${SITES_DIR:-/sites}"
@@ -45,6 +46,7 @@ OVERRIDES=()
 [ -n "$RMF_BROKER_PORT" ] && OVERRIDES+=("broker_port:=$RMF_BROKER_PORT")
 
 LAUNCH_PID=""
+IDLE_PID=""
 SITE=""
 ERROR=""
 STARTED=0
@@ -112,8 +114,16 @@ stop_rmf() {
     LAUNCH_PID=""
 }
 
+stop_idle_api() {
+    [ -n "$IDLE_PID" ] || return 0
+    kill "$IDLE_PID" 2> /dev/null
+    wait "$IDLE_PID" 2> /dev/null
+    IDLE_PID=""
+}
+
 shutdown() {
     echo "run_rmf: stopping"
+    stop_idle_api
     stop_rmf
     write_status stopped
     exit 0
@@ -134,8 +144,11 @@ while true; do
         echo "run_rmf: every robot is commanded by the delivery portal; RMF idle"
         STARTED="$(date +%s)"
         write_status idle
+        python3 "${IDLE_API:-/usr/local/bin/idle_control_api.py}" &
+        IDLE_PID=$!
         while [ "$(fingerprint)" = "$WANTED" ]; do sleep 2; done
         echo "run_rmf: site or robots changed; checking again"
+        stop_idle_api
         continue
     fi
     merge_robots

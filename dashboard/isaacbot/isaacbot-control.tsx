@@ -135,13 +135,16 @@ export function IsaacbotControl({ apiUrl }: IsaacbotControlProps) {
   const { showAlert } = useAppController();
   const [robots, setRobots] = React.useState<RobotSnapshot[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [idle, setIdle] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [confirm, setConfirm] = React.useState<string | null>(null);
   const [rmfRobots, setRmfRobots] = React.useState<Record<string, RmfRobotInfo>>({});
 
   const refresh = React.useCallback(async () => {
     try {
-      setRobots(await fetchRobots(apiUrl));
+      const answer = await fetchRobots(apiUrl);
+      setRobots(answer.robots);
+      setIdle(answer.idle ?? null);
       setError(null);
     } catch (e) {
       setError(`The isaacbot control API (${apiUrl}) is not reachable: ${(e as Error).message}`);
@@ -191,7 +194,14 @@ export function IsaacbotControl({ apiUrl }: IsaacbotControlProps) {
           {error}
         </Alert>
       )}
-      {robots && robots.length === 0 && <Typography>No isaacbots in this fleet adapter.</Typography>}
+      {idle && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {idle}
+        </Alert>
+      )}
+      {robots && robots.length === 0 && !idle && (
+        <Typography>No isaacbots in this fleet adapter.</Typography>
+      )}
       <Stack direction="row" flexWrap="wrap" gap={2}>
         {(robots ?? []).map((robot) => (
           <IsaacbotCard

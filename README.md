@@ -281,7 +281,7 @@ while the laptop is off. Every port is published on the WireGuard address only.
 | 3000 | Dashboard |
 | 8010 | api-server |
 | 8006 | Trajectory websocket (dashboard map) |
-| 8030 | Isaacbot control API (fleet adapter): the dashboard's Isaacbot window |
+| 8030 | Isaacbot control API (fleet adapter): the dashboard's Isaacbot window. While RMF idles (all robots with the delivery portal) `idle_control_api.py` answers here with the reason |
 | 8020 | Sites page |
 
 **On the server**, once:

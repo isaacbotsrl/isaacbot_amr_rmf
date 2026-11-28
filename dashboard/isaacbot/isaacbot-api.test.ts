@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { describeIsaacbot, RobotSnapshot } from './isaacbot-api';
+import { describeIsaacbot, fetchRobots, RobotSnapshot } from './isaacbot-api';
 
 const automatic: RobotSnapshot = {
   name: 'ardennes',
@@ -68,5 +68,24 @@ describe('describeIsaacbot', () => {
     expect(view.driveMode.label).toBe('unknown');
     expect(view.fleet.label).toBe('Not known yet');
     expect(view.battery).toBe('unknown');
+  });
+});
+
+describe('fetchRobots', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const answer = (body: unknown) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })));
+
+  it('returns the robots of a running fleet adapter', async () => {
+    answer({ robots: [automatic] });
+    const got = await fetchRobots('http://api');
+    expect(got.robots).toEqual([automatic]);
+    expect(got.idle).toBeUndefined();
+  });
+
+  it('passes on why RMF is idle (every robot is the delivery portal\'s)', async () => {
+    answer({ robots: [], idle: 'RMF is idle' });
+    expect(await fetchRobots('http://api')).toEqual({ robots: [], idle: 'RMF is idle' });
   });
 });
