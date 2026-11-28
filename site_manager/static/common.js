@@ -46,6 +46,8 @@ function renderRmf(status) {
   let cls = 'bad', text = 'RMF is not running';
   if (rmf.state === 'running' && (!status.active || rmf.site === status.active)) {
     cls = 'ok'; text = `RMF runs site ${rmf.site} (since ${ago(rmf.started)})`;
+  } else if (rmf.state === 'idle') {
+    cls = 'ok'; text = 'RMF idle: every robot is commanded by the delivery portal';
   } else if (wanted) {
     cls = 'warn'; text = `RMF is switching to site ${wanted}…`;
   }

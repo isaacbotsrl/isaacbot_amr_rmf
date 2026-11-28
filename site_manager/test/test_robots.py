@@ -201,3 +201,16 @@ def test_delivery_flag_round_trips_and_old_files_default_to_rmf(tmp_path):
     assert [r.delivery for r in robots.load(path)] == [False, True]
     (tmp_path / 'old.json').write_text('{"robots": [{"name": "a", "serial_number": "s"}]}')
     assert robots.load(str(tmp_path / 'old.json'))[0].delivery is False
+
+
+def test_rmf_count_leaves_out_delivery_robots(tmp_path):
+    """run_rmf.sh idles RMF when rmf-count prints 0 (every robot is the portal's)."""
+    path = str(tmp_path / 'robots.json')
+    assert robots.rmf_count(path) == -1
+    robots.save(path, [Robot('a', 's1', delivery=True), Robot('b', 's2')])
+    assert robots.rmf_count(path) == 1
+    robots.save(path, [Robot('a', 's1', delivery=True)])
+    assert robots.rmf_count(path) == 0
+    out = subprocess.run([sys.executable, robots.__file__, 'rmf-count', path],
+                         capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == '0'

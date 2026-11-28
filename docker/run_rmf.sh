@@ -26,7 +26,9 @@
 #
 # Robots: $SITES_DIR/robots.json (the site manager's Robots list) replaces the robots of the site's
 # fleet config; the merged config RMF runs is $SITES_DIR/.effective/fleet_<site>.yaml. Without
-# robots.json the site's fleet config runs as is.
+# robots.json the site's fleet config runs as is. When every robot in robots.json is a delivery
+# robot (commanded by the delivery portal), RMF has no fleet to run: it stays stopped, with state
+# "idle" in the status, until a robot is handed back to RMF.
 set -m
 
 SITES_DIR="${SITES_DIR:-/sites}"
@@ -127,6 +129,14 @@ while true; do
         echo "run_rmf: $ERROR" >&2
         SITE=isaacbot_amr_world
         resolve "$SITE"
+    fi
+    if [ -f "$ROBOTS" ] && [ "$(python3 "$ROBOTS_PY" rmf-count "$ROBOTS" 2> /dev/null)" = "0" ]; then
+        echo "run_rmf: every robot is commanded by the delivery portal; RMF idle"
+        STARTED="$(date +%s)"
+        write_status idle
+        while [ "$(fingerprint)" = "$WANTED" ]; do sleep 2; done
+        echo "run_rmf: site or robots changed; checking again"
+        continue
     fi
     merge_robots
     echo "run_rmf: starting RMF on site $SITE ($CONFIG)"

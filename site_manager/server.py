@@ -460,8 +460,6 @@ class SiteManager:
             if 'ssh' in changes:
                 fleet_robots.check_ssh_unique(robots, updated)
             robots = [updated if r.name == name else r for r in robots]
-            if all(r.delivery for r in robots):
-                raise RequestError('RMF needs at least one robot: keep one out of deliveries')
             fleet_robots.save(self.robots_path, robots)
             if 'delivery' in changes and self.broker_auth:
                 self.broker_auth.write_acl(robots)  # the portal's login follows the flag
@@ -524,8 +522,6 @@ class SiteManager:
             if len(robots) == 1:
                 raise RequestError('the fleet needs at least one robot; add the new one first')
             robots = [r for r in robots if r.name != name]
-            if all(r.delivery for r in robots):
-                raise RequestError('RMF needs at least one robot: keep one out of deliveries')
             fleet_robots.save(self.robots_path, robots)
             if self.broker_auth:
                 self.broker_auth.write_acl(robots)

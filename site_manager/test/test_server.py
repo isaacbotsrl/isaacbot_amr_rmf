@@ -488,10 +488,12 @@ def test_delivery_flag_restarts_rmf_and_opens_the_portal_login(robot_manager):
         open(auth.acl_path).read()
     listed = {r['name']: r['delivery'] for r in robot_manager.robots()['robots']}
     assert listed == {'ardennes': False, 'courier': True}
-    with pytest.raises(server.RequestError, match='at least one robot'):
-        robot_manager.update_robot('ardennes', {'delivery': True})
-    with pytest.raises(server.RequestError, match='at least one robot'):
-        robot_manager.delete_robot('ardennes')
+    # RMF may end up with no robots: run_rmf.sh then idles (robots.rmf_count == 0).
+    assert robot_manager.update_robot('ardennes', {'delivery': True})['delivery'] is True
+    assert server.fleet_robots.rmf_count(robot_manager.robots_path) == 0
+    assert robot_manager.update_robot('ardennes', {'delivery': False})['delivery'] is False
+    assert robot_manager.delete_robot('ardennes') == {'deleted': 'ardennes'}
+    assert server.fleet_robots.rmf_count(robot_manager.robots_path) == 0
 
     creds = robot_manager.delivery_password()
     assert creds['env']['MQTT_USER'] == 'delivery' and creds['env']['MQTT_HOST'] == '10.8.0.1'

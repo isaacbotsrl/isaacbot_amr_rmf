@@ -54,7 +54,7 @@
 siteChrome('sites');
 
 function renderSites(status) {
-  const running = (status.rmf || {}).site, active = status.active || running;
+  const rmf = status.rmf || {}, running = rmf.site, active = status.active || running;
   setHtml('sites', status.sites.map((s) => {
     const isActive = s.name === active;
     const img = s.builtin ? `/sites/${encodeURIComponent(s.name)}/floorplan.png`
@@ -67,7 +67,7 @@ function renderSites(status) {
       <img src="${img}" alt="Floor plan of ${esc(s.name)}" loading="lazy">
       <div class="body">
         <div class="title">${esc(s.name)}
-          ${isActive ? `<span class="badge run">${running === s.name ? 'running' : 'starting'}</span>` : ''}
+          ${isActive ? `<span class="badge run">${rmf.state === 'idle' ? 'idle (no RMF robots)' : running === s.name ? 'running' : 'starting'}</span>` : ''}
           <span class="badge">${s.builtin ? 'built in' : 'imported ' + ago(s.modified) + from}</span></div>
         <div>${places}</div>
         <div class="muted">${s.waypoints.length} places · ${s.lanes} lanes${s.charger ? ` · charger ${esc(s.charger)}` : ''}</div>

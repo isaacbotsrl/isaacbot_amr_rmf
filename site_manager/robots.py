@@ -32,6 +32,8 @@ its topics. One master per robot: RMF and the portal must never both send it ord
   reload them (SIGHUP) without dropping clients.
 
     robots.py merge <fleet config> <robots.json> <out>   the fleet config RMF runs
+    robots.py rmf-count <robots.json>                    how many robots RMF commands (not
+                                                         delivery); -1 without a robots.json
 
 Everything here is pure (no HTTP, no RMF) so it is unit-tested on its own.
 """
@@ -371,7 +373,16 @@ def _write_atomic(path: str, text: str, mode: int = 0o644, uid: Optional[int] = 
     os.replace(tmp, path)
 
 
+def rmf_count(robots_path: str) -> int:
+    """How many robots RMF commands (the delivery robots are the portal's); -1 without a list."""
+    robots = load(robots_path)
+    return -1 if robots is None else sum(1 for r in robots if not r.delivery)
+
+
 def main(argv: Sequence[str]) -> int:
+    if len(argv) == 2 and argv[0] == 'rmf-count':
+        print(rmf_count(argv[1]))
+        return 0
     if len(argv) >= 4 and argv[0] == 'merge':
         notes = merge(argv[1], argv[2], argv[3], argv[4] if len(argv) > 4 else '')
         if notes:
