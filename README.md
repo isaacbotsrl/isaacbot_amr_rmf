@@ -343,9 +343,6 @@ The page creates broker credentials, so it asks for a password when `SITE_MANAGE
 set. `rmf-server.sh init` generates one, and `rmf-server.sh site-password` prints it, adding
 one to an older `server/.env` first (then `rmf-server.sh up -d site-manager`).
 
-To try a second robot before one exists, use `sim_site/`. It is a WireGuard peer at <sim-site-vpn-ip>
-with a fake VDA 5050 robot behind it; see [sim_site/README.md](sim_site/README.md).
-
 A second site's router needs its own WireGuard peer. If the server must reach that site's LAN
 (the sites page reading maps over SSH), the LAN also needs its own subnet, because the server
 routes 192.168.1.0/24 to Ardennes's RUTX11.
@@ -376,7 +373,6 @@ colcon test --packages-select isaacbot_amr_rmf_fleet_adapter && colcon test-resu
 (cd isaacbot_amr_rmf_maps && python3 -m pytest test)  # map importer, map sources, preview (colcon
                                                # needs RMF's building map tools for this one)
 python3 -m pytest site_manager/test            # the sites page's server, API and robots
-python3 -m pytest sim_site/test                # the fake VDA 5050 robot
 ```
 
 These unit tests run on the host without RMF. The image build runs them again under Jazzy. The
